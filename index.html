@@ -2771,13 +2771,22 @@ function exportHTMLFile() {
   // and bumping DATA_VERSION so existing users of the exported file receive the new entries.
   const toolsBlock = /\/\* DEFAULT_TOOLS_START \*\/[\s\S]*?\/\* DEFAULT_TOOLS_END \*\//;
   const versionLine = /const DATA_VERSION = \d+;/;
-  if (!toolsBlock.test(PAGE_TEMPLATE) || !versionLine.test(PAGE_TEMPLATE)) {
+  const additionsLine = /const DEFAULT_ADDITIONS = .*;/;
+  if (!toolsBlock.test(PAGE_TEMPLATE) || !versionLine.test(PAGE_TEMPLATE) || !additionsLine.test(PAGE_TEMPLATE)) {
     alert("Erro interno: não foi possível localizar o bloco de dados no template.");
     return;
   }
 
+  // Register tools that aren't in the current defaults as additions of the new version.
+  const nextVersion = DATA_VERSION + 1;
+  const defaultNames = new Set(defaultTools.map(t => normalizeName(t.name)));
+  const newNames = tools.filter(t => !defaultNames.has(normalizeName(t.name))).map(t => t.name);
+  const additions = { ...DEFAULT_ADDITIONS };
+  if (newNames.length) additions[nextVersion] = newNames;
+
   const fullHTML = PAGE_TEMPLATE
-    .replace(versionLine, () => `const DATA_VERSION = ${DATA_VERSION + 1};`)
+    .replace(versionLine, () => `const DATA_VERSION = ${nextVersion};`)
+    .replace(additionsLine, () => `const DEFAULT_ADDITIONS = ${toScriptJSON(additions)};`)
     .replace(toolsBlock, () => `/* DEFAULT_TOOLS_START */\nconst defaultTools = ${serializeToolsForScript(tools)};\n/* DEFAULT_TOOLS_END */`);
 
   // Trigger browser download using blob URL (100% offline compatible)
