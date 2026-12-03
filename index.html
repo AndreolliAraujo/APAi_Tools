@@ -1690,7 +1690,10 @@ function loadData() {
     }
     tools = valid;
     const storedVersion = parseInt(localStorage.getItem(STORAGE_KEYS.dataVersion), 10) || 0;
-    if (storedVersion < DATA_VERSION) tools = mergeNewDefaults(tools);
+    if (storedVersion < DATA_VERSION) {
+      tools = mergeNewDefaults(tools);
+      localStorage.setItem(STORAGE_KEYS.tools, JSON.stringify(tools));
+    }
   } else {
     tools = defaultTools.map(t => ({ ...t, cats: [...t.cats] }));
   }
