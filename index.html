@@ -2648,7 +2648,9 @@ Retorne APENAS o objeto JSON conforme o schema solicitado.`;
     // Save state
     pendingAiSuggestions = data;
     
-    // Open preview modal
+    // Re-enable and focus the button so closing the preview returns focus to it.
+    btn.disabled = false;
+    btn.focus();
     showModal("aiPreviewModal");
   } catch (error) {
     console.error("Erro no auto-preenchimento:", error);
