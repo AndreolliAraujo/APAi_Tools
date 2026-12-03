@@ -1693,9 +1693,7 @@ function rememberRemovedDefault(name) {
 function mergeNewDefaults(list) {
   const removed = new Set(readJSON(STORAGE_KEYS.removedDefaults, []).map(normalizeName));
   const existing = new Set(list.map(t => normalizeName(t.name)));
-  const existingUrls = new Set(list.map(t => normalizeUrl(t.url)));
-  const additions = defaultTools.filter(t =>
-    !existing.has(normalizeName(t.name)) && !removed.has(normalizeName(t.name)) && !existingUrls.has(normalizeUrl(t.url)));
+  const additions = defaultTools.filter(t => !existing.has(normalizeName(t.name)) && !removed.has(normalizeName(t.name)));
   const room = Math.max(0, MAX_TOOLS - list.length);
   return [...list, ...additions.slice(0, room)];
 }
@@ -1721,11 +1719,11 @@ function loadData() {
   localStorage.setItem(STORAGE_KEYS.dataVersion, String(DATA_VERSION));
 
   // Load favorites (keep only names that still exist)
-  // Match by normalized name so favorites survive the name trimming done by sanitizeTools.
-  const nameByKey = new Map(tools.map(t => [normalizeName(t.name), t.name]));
+  // Compare trimmed names so favorites survive the trimming done by sanitizeTools.
+  const toolNames = new Set(tools.map(t => t.name));
   const storedFavs = readJSON(STORAGE_KEYS.favs, []);
   favorites = Array.isArray(storedFavs)
-    ? [...new Set(storedFavs.filter(n => typeof n === "string").map(n => nameByKey.get(normalizeName(n))).filter(Boolean))]
+    ? [...new Set(storedFavs.filter(n => typeof n === "string").map(n => n.trim()).filter(n => toolNames.has(n)))]
     : [];
 
   // Load view mode
