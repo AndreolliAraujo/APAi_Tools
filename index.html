@@ -1405,8 +1405,11 @@
 <!-- ================= DATABASE & CONTROLLER SCRIPT ================= -->
 <script id="main-script">
 // ===== DATABASE: ferramentas ÚNICAS, verificadas =====
-// Increment DATA_VERSION whenever defaultTools changes so returning users receive new entries.
+// When adding tools to defaultTools: increment DATA_VERSION and list the new names under that version.
+// Only names listed for versions newer than the user's stored version are merged, so tools a user
+// deleted before removals were tracked are not re-added.
 const DATA_VERSION = 1;
+const DEFAULT_ADDITIONS = {};
 const defaultTools = [
   // ─── TEXTO / LLM ───
   {name:"ChatGPT",company:"OpenAI",cats:["Texto","Código","Pesquisa"],desc:"Assistente multimodal líder com GPT-4o, voz, imagem e vídeo",cost:"Freemium",url:"https://chat.openai.com",rank:"S",isNew:false},
@@ -1680,11 +1683,17 @@ function rememberRemovedDefault(name) {
   localStorage.setItem(STORAGE_KEYS.removedDefaults, JSON.stringify(removed));
 }
 
-// Adds defaultTools entries the user has never seen, skipping ones they deliberately removed.
-function mergeNewDefaults(list) {
+// Adds defaultTools introduced after fromVersion, skipping ones the user already has or deliberately removed.
+function mergeNewDefaults(list, fromVersion) {
+  const introduced = new Set(Object.entries(DEFAULT_ADDITIONS)
+    .filter(([version]) => Number(version) > fromVersion)
+    .flatMap(([, names]) => names.map(normalizeName)));
   const removed = new Set(readJSON(STORAGE_KEYS.removedDefaults, []).map(normalizeName));
   const existing = new Set(list.map(t => normalizeName(t.name)));
-  const additions = defaultTools.filter(t => !existing.has(normalizeName(t.name)) && !removed.has(normalizeName(t.name)));
+  const additions = defaultTools.filter(t => {
+    const key = normalizeName(t.name);
+    return introduced.has(key) && !existing.has(key) && !removed.has(key);
+  });
   const room = Math.max(0, MAX_TOOLS - list.length);
   return [...list, ...additions.slice(0, room)];
 }
@@ -1701,7 +1710,7 @@ function loadData() {
     tools = valid;
     const storedVersion = parseInt(localStorage.getItem(STORAGE_KEYS.dataVersion), 10) || 0;
     if (storedVersion < DATA_VERSION) {
-      tools = mergeNewDefaults(tools);
+      tools = mergeNewDefaults(tools, storedVersion);
       localStorage.setItem(STORAGE_KEYS.tools, JSON.stringify(tools));
     }
   } else {
