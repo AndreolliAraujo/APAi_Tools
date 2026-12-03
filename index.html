@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>🚀 AI Tools Directory 2026</title>
+  <meta name="description" content="Diretório curado de ferramentas de IA com rankings em tiers, categorias, custos, busca e favoritos.">
+  <meta name="theme-color" content="#0f172a">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI Tools Directory 2026">
+  <meta property="og:description" content="Diretório curado de ferramentas de IA com rankings em tiers, categorias, custos, busca e favoritos.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
   
   <!-- Import Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -772,6 +779,25 @@
       color: var(--text-main);
     }
 
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, .cat-counter:focus-visible, .export-option-card:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 2px;
+    }
+
+    .row-actions { display: flex; gap: 6px; justify-content: center; align-items: center; }
+    .row-actions .btn-icon-sm { padding: 6px; min-width: 32px; }
+    .card-actions { display: flex; gap: 6px; }
+    .card-actions .btn-icon-sm { padding: 8px; }
+    .card-footer-actions { display: flex; gap: 8px; align-items: center; }
+    .name-cell { display: flex; align-items: center; gap: 8px; }
+    .name-text { font-weight: 700; color: var(--text-main); }
+    .company-text { font-weight: 500; }
+    .tags-cell { display: flex; flex-wrap: wrap; gap: 4px; }
+    .desc-cell { max-width: 450px; }
+    .desc-text { color: var(--text-muted); font-size: 0.85rem; }
+    .modal-text { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
+    .modal-narrow { max-width: 500px; }
+
     .modal-body {
       padding: 24px;
       overflow-y: auto;
@@ -1071,7 +1097,7 @@
   <header>
     <div class="top-actions">
       <!-- Dark/Light Theme Button -->
-      <button class="btn btn-secondary btn-icon-only" onclick="toggleTheme()" title="Alternar Tema" id="themeBtn">
+      <button class="btn btn-secondary btn-icon-only" onclick="toggleTheme()" title="Alternar Tema" aria-label="Alternar tema claro/escuro" id="themeBtn">
         <svg id="themeIcon" width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
           <!-- Moon Icon (Default for Dark Theme) -->
           <path d="M12.3 22h-.1c-5.5 0-10-4.5-10-10 0-4.8 3.5-8.9 8.2-9.8.5-.1 1 .2 1.2.7.2.5 0 1.1-.4 1.4-2.8 1.9-4.3 5.3-3.6 8.7.7 3.4 3.5 6 6.9 6.5 1.5.2 3-.1 4.3-.9.4-.3 1-.2 1.3.2.3.4.3 1 0 1.3-1.8 1.9-4.3 2.9-6.8 2.9z"/>
@@ -1105,7 +1131,7 @@
   <div class="controls-panel">
     <div class="search-wrapper">
       <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-      <input type="text" id="search" placeholder="Buscar por ferramenta, empresa, descrição ou tags..." oninput="filterTable()">
+      <input type="text" id="search" placeholder="Buscar por ferramenta, empresa, descrição ou tags..." oninput="debouncedFilterTable()" aria-label="Buscar ferramentas">
     </div>
 
     <div class="filters-group">
@@ -1133,10 +1159,10 @@
 
       <!-- View toggles -->
       <div class="view-toggles">
-        <button class="btn btn-secondary btn-icon-only active" onclick="setViewMode('table')" id="viewTableBtn" title="Visualização em Tabela">
+        <button class="btn btn-secondary btn-icon-only active" onclick="setViewMode('table')" id="viewTableBtn" title="Visualização em Tabela" aria-label="Visualização em tabela">
           <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M4 18h17v-6H4v6zM4 5v6h17V5H4z"/></svg>
         </button>
-        <button class="btn btn-secondary btn-icon-only" onclick="setViewMode('grid')" id="viewGridBtn" title="Visualização em Cards">
+        <button class="btn btn-secondary btn-icon-only" onclick="setViewMode('grid')" id="viewGridBtn" title="Visualização em Cards" aria-label="Visualização em cards">
           <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/></svg>
         </button>
       </div>
@@ -1194,11 +1220,11 @@
 <!-- ================= MODALS ================= -->
 
 <!-- ADD / EDIT TOOL MODAL -->
-<div class="modal-backdrop" id="toolModal">
-  <div class="modal">
+<div class="modal-backdrop" id="toolModal" inert>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-header">
       <h3 id="modalTitle">Adicionar Nova Ferramenta</h3>
-      <button class="modal-close" onclick="closeToolModal()">&times;</button>
+      <button class="modal-close" aria-label="Fechar" onclick="closeToolModal()">&times;</button>
     </div>
     <div class="modal-body">
       <form id="toolForm" onsubmit="saveToolForm(event)">
@@ -1273,19 +1299,19 @@
 </div>
 
 <!-- EXPORT & INTEGRATION MODAL -->
-<div class="modal-backdrop" id="exportModal">
-  <div class="modal" style="max-width: 500px;">
+<div class="modal-backdrop" id="exportModal" inert>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle" style="max-width: 500px;">
     <div class="modal-header">
-      <h3>Salvar & Exportar Dados</h3>
-      <button class="modal-close" onclick="closeExportModal()">&times;</button>
+      <h3 id="exportModalTitle">Salvar & Exportar Dados</h3>
+      <button class="modal-close" aria-label="Fechar" onclick="closeExportModal()">&times;</button>
     </div>
     <div class="modal-body">
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:20px;">
+      <p class="modal-text">
         Como este aplicativo roda localmente no navegador, as alterações que você faz são salvas no seu computador (localStorage). Para tornar as atualizações definitivas no próprio arquivo, escolha a melhor opção abaixo:
       </p>
 
       <!-- Option 1: Export updated HTML -->
-      <div class="export-option-card" onclick="exportHTMLFile()">
+      <div class="export-option-card" role="button" tabindex="0" onclick="exportHTMLFile()">
         <div class="export-option-icon">📄</div>
         <div class="export-option-info">
           <h4>Exportar HTML Atualizado</h4>
@@ -1294,7 +1320,7 @@
       </div>
 
       <!-- Option 2: Export JSON -->
-      <div class="export-option-card" onclick="exportJSONFile()">
+      <div class="export-option-card" role="button" tabindex="0" onclick="exportJSONFile()">
         <div class="export-option-icon">💾</div>
         <div class="export-option-info">
           <h4>Exportar Backup JSON</h4>
@@ -1303,7 +1329,7 @@
       </div>
 
       <!-- Option 3: Import JSON -->
-      <div class="export-option-card" onclick="document.getElementById('importFileInput').click()">
+      <div class="export-option-card" role="button" tabindex="0" onclick="document.getElementById('importFileInput').click()">
         <div class="export-option-icon">📥</div>
         <div class="export-option-info">
           <h4>Importar Dados JSON</h4>
@@ -1313,7 +1339,7 @@
       <input type="file" id="importFileInput" style="display:none;" accept=".json" onchange="importJSONFile(event)">
 
       <!-- Option 4: Reset DB -->
-      <div class="export-option-card" onclick="resetToFactorySettings()" style="border-color: rgba(239, 68, 68, 0.15);">
+      <div class="export-option-card" role="button" tabindex="0" onclick="resetToFactorySettings()" style="border-color: rgba(239, 68, 68, 0.15);">
         <div class="export-option-icon" style="background:linear-gradient(135deg, #ef4444, #991b1b)">🔄</div>
         <div class="export-option-info">
           <h4>Restaurar Banco de Dados Original</h4>
@@ -1335,17 +1361,17 @@
 
 
 <!-- GEMINI API KEY CONFIGURATION MODAL -->
-<div class="modal-backdrop" id="apiKeyModal">
-  <div class="modal" style="max-width: 500px;">
+<div class="modal-backdrop" id="apiKeyModal" inert>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="apiKeyModalTitle" style="max-width: 500px;">
     <div class="modal-header">
-      <h3>Configuração da API Key Gemini</h3>
-      <button class="modal-close" onclick="closeApiKeyModal()">&times;</button>
+      <h3 id="apiKeyModalTitle">Configuração da API Key Gemini</h3>
+      <button class="modal-close" aria-label="Fechar" onclick="closeApiKeyModal()">&times;</button>
     </div>
     <div class="modal-body">
       <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:15px;">
         Esta funcionalidade usa a API do Google Gemini para descobrir e preencher automaticamente as informações da nova ferramenta.
       </p>
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:20px;">
+      <p class="modal-text">
         Sua chave de API é salva <strong>apenas localmente</strong> no seu navegador (localStorage) e é enviada diretamente aos servidores oficiais do Google.
       </p>
       
@@ -1353,7 +1379,7 @@
         <label for="geminiApiKey">Chave de API do Gemini *</label>
         <div style="display: flex; gap: 8px;">
           <input type="password" id="geminiApiKey" placeholder="AIzaSy..." style="flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text-main);">
-          <button type="button" class="btn btn-secondary" onclick="toggleApiKeyVisibility()" style="padding: 10px; width:44px;" id="toggleKeyVisBtn">👁️</button>
+          <button type="button" class="btn btn-secondary" onclick="toggleApiKeyVisibility()" style="padding: 10px; width:44px;" id="toggleKeyVisBtn" aria-label="Mostrar/ocultar chave">👁️</button>
         </div>
         <small style="display:block; margin-top:8px; color:var(--text-muted); margin-bottom:12px;">
           Obtenha uma chave gratuita no <a href="https://aistudio.google.com/" target="_blank" rel="noopener" style="color:var(--accent-primary); text-decoration:underline;">Google AI Studio ↗</a>
@@ -1376,11 +1402,11 @@
 </div>
 
 <!-- AI SUGGESTIONS REVIEW MODAL -->
-<div class="modal-backdrop" id="aiPreviewModal" style="z-index: 110;">
-  <div class="modal" style="max-width: 550px;">
+<div class="modal-backdrop" id="aiPreviewModal" inert style="z-index: 110;">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aiPreviewModalTitle" style="max-width: 550px;">
     <div class="modal-header">
-      <h3 style="display:flex; align-items:center; gap:8px;">✨ Revisar Sugestões da IA</h3>
-      <button class="modal-close" onclick="closeAiPreviewModal()">&times;</button>
+      <h3 id="aiPreviewModalTitle" style="display:flex; align-items:center; gap:8px;">✨ Revisar Sugestões da IA</h3>
+      <button class="modal-close" aria-label="Fechar" onclick="closeAiPreviewModal()">&times;</button>
     </div>
     <div class="modal-body" style="padding: 20px; overflow-y: auto;">
       <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:15px;">
@@ -1785,6 +1811,8 @@ function buildCatCounters() {
   });
   
   const el = document.getElementById("catCounters");
+  // Keep keyboard focus on the same pill across the rebuild.
+  const focusedCat = el.contains(document.activeElement) ? document.activeElement.closest(".cat-counter")?.dataset.cat : undefined;
   
   // Clean first
   el.innerHTML = "";
@@ -1793,6 +1821,10 @@ function buildCatCounters() {
   const allPill = document.createElement("span");
   allPill.className = `cat-counter ${activeCatFilter === "" ? "active" : ""}`;
   allPill.textContent = `Todas (${tools.length})`;
+  allPill.dataset.cat = "";
+  allPill.setAttribute("role", "button");
+  allPill.tabIndex = 0;
+  allPill.setAttribute("aria-pressed", String(activeCatFilter === ""));
   allPill.onclick = () => setCatFilter("");
   el.appendChild(allPill);
 
@@ -1802,9 +1834,16 @@ function buildCatCounters() {
     pill.className = `cat-counter ${activeCatFilter === c ? "active" : ""}`;
     pill.setAttribute("data-cat", c);
     pill.innerHTML = `<span>${escapeHtml(c)}</span> <span style="opacity: 0.7; font-size: 0.7rem;">(${counts[c]})</span>`;
+    pill.setAttribute("role", "button");
+    pill.tabIndex = 0;
+    pill.setAttribute("aria-pressed", String(activeCatFilter === c));
     pill.onclick = () => setCatFilter(c);
     el.appendChild(pill);
   });
+
+  if (focusedCat !== undefined) {
+    [...el.querySelectorAll(".cat-counter")].find(p => p.dataset.cat === focusedCat)?.focus();
+  }
 }
 
 function populateDropdownFilters() {
@@ -1851,18 +1890,18 @@ function renderRow(t, globalIndex) {
   let actionButtons = "";
   if (editorMode) {
     actionButtons = `
-      <div style="display:flex; gap:6px; justify-content:center;">
-        <button class="btn btn-secondary btn-sm" onclick="editTool(${globalIndex}, event)" title="Editar" style="padding:6px; min-width:32px;">
-          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+      <div class="row-actions">
+        <button class="btn btn-secondary btn-sm btn-icon-sm" onclick="editTool(${globalIndex}, event)" title="Editar" aria-label="Editar ${escapeHtml(t.name)}">
+          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
         </button>
-        <button class="btn btn-danger btn-sm" onclick="deleteTool(${globalIndex}, event)" title="Excluir" style="padding:6px; min-width:32px;">
-          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        <button class="btn btn-danger btn-sm btn-icon-sm" onclick="deleteTool(${globalIndex}, event)" title="Excluir" aria-label="Excluir ${escapeHtml(t.name)}">
+          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
         </button>
       </div>
     `;
   } else {
     actionButtons = `
-      <div style="display:flex; gap:6px; justify-content:center; align-items:center;">
+      <div class="row-actions">
         <a class="btn btn-primary btn-sm" href="${safeUrl(t.url)}" target="_blank" rel="noopener" style="padding: 6px 12px;">Abrir ↗</a>
       </div>
     `;
@@ -1872,16 +1911,16 @@ function renderRow(t, globalIndex) {
     <tr data-name="${escapeHtml(t.name)}">
       <td style="width: 80px;"><span class="rank-badge ${rankClass}">${escapeHtml(t.rank)}</span></td>
       <td>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(${globalIndex}, event)" title="Favoritar">
-            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        <div class="name-cell">
+          <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(${globalIndex}, event)" title="Favoritar" aria-label="Favoritar ${escapeHtml(t.name)}" aria-pressed="${isFav}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
           </button>
-          <span style="font-weight:700; color:var(--text-main);">${highlightedName}${newBadge}</span>
+          <span class="name-text">${highlightedName}${newBadge}</span>
         </div>
       </td>
-      <td><span style="font-weight:500;">${highlightedCompany}</span></td>
-      <td><div style="display:flex; flex-wrap:wrap; gap:4px;">${tags}</div></td>
-      <td style="max-width: 450px;"><span style="color:var(--text-muted); font-size:0.85rem;">${highlightedDesc}</span></td>
+      <td><span class="company-text">${highlightedCompany}</span></td>
+      <td><div class="tags-cell">${tags}</div></td>
+      <td class="desc-cell"><span class="desc-text">${highlightedDesc}</span></td>
       <td><span class="cost ${costClass}">${escapeHtml(t.cost)}</span></td>
       <td style="text-align:center;">${actionButtons}</td>
     </tr>
@@ -1904,12 +1943,12 @@ function renderCard(t, globalIndex) {
   let adminActions = "";
   if (editorMode) {
     adminActions = `
-      <div style="display:flex; gap:6px;">
-        <button class="btn btn-secondary btn-sm" onclick="editTool(${globalIndex}, event)" title="Editar" style="padding:8px;">
-          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+      <div class="card-actions">
+        <button class="btn btn-secondary btn-sm btn-icon-sm" onclick="editTool(${globalIndex}, event)" title="Editar" aria-label="Editar ${escapeHtml(t.name)}">
+          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
         </button>
-        <button class="btn btn-danger btn-sm" onclick="deleteTool(${globalIndex}, event)" title="Excluir" style="padding:8px;">
-          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        <button class="btn btn-danger btn-sm btn-icon-sm" onclick="deleteTool(${globalIndex}, event)" title="Excluir" aria-label="Excluir ${escapeHtml(t.name)}">
+          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
         </button>
       </div>
     `;
@@ -1926,8 +1965,8 @@ function renderCard(t, globalIndex) {
           <div class="card-company">${highlightedCompany}</div>
         </div>
         <div class="card-badges">
-          <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(${globalIndex}, event)" title="Favoritar">
-            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+          <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(${globalIndex}, event)" title="Favoritar" aria-label="Favoritar ${escapeHtml(t.name)}" aria-pressed="${isFav}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
           </button>
           <span class="rank-badge ${rankClass}" title="Rank ${escapeHtml(t.rank)}">${escapeHtml(t.rank)}</span>
         </div>
@@ -1939,7 +1978,7 @@ function renderCard(t, globalIndex) {
       
       <div class="card-footer">
         <span class="cost ${costClass}">${escapeHtml(t.cost)}</span>
-        <div style="display:flex; gap:8px; align-items:center;">
+        <div class="card-footer-actions">
           ${adminActions}
           <a class="btn btn-primary btn-sm" href="${safeUrl(t.url)}" target="_blank" rel="noopener">Acessar Site ↗</a>
         </div>
@@ -2025,6 +2064,14 @@ function sortData(indexedData) {
     }
     return 0;
   });
+}
+
+const SEARCH_DEBOUNCE_MS = 150;
+let searchDebounceTimer = null;
+
+function debouncedFilterTable() {
+  clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(filterTable, SEARCH_DEBOUNCE_MS);
 }
 
 function filterTable() {
@@ -2212,6 +2259,79 @@ function showToast(message) {
   }, 2500);
 }
 
+// ===== MODAL ACCESSIBILITY =====
+const MODAL_CLOSERS = {
+  aiPreviewModal: () => closeAiPreviewModal(),
+  toolModal: () => closeToolModal(),
+  exportModal: () => closeExportModal(),
+  apiKeyModal: () => closeApiKeyModal()
+};
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const modalReturnFocus = {};
+
+function getFocusable(container) {
+  return [...container.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null);
+}
+
+// Open modals in opening order; the last one is on top.
+const modalStack = [];
+
+function getTopModal() {
+  for (let i = modalStack.length - 1; i >= 0; i--) {
+    const el = document.getElementById(modalStack[i]);
+    if (el.classList.contains("open")) return el;
+  }
+  return null;
+}
+
+function showModal(id) {
+  const backdrop = document.getElementById(id);
+  if (!backdrop.classList.contains("open")) modalReturnFocus[id] = document.activeElement;
+  backdrop.inert = false;
+  backdrop.classList.add("open");
+  const pos = modalStack.indexOf(id);
+  if (pos > -1) modalStack.splice(pos, 1);
+  modalStack.push(id);
+  const first = getFocusable(backdrop.querySelector(".modal-body"))[0] || getFocusable(backdrop)[0];
+  if (first) setTimeout(() => first.focus(), 50);
+}
+
+function hideModal(id) {
+  const backdrop = document.getElementById(id);
+  backdrop.classList.remove("open");
+  backdrop.inert = true;
+  const pos = modalStack.indexOf(id);
+  if (pos > -1) modalStack.splice(pos, 1);
+  const prev = modalReturnFocus[id];
+  delete modalReturnFocus[id];
+  if (prev && document.contains(prev) && typeof prev.focus === "function") prev.focus();
+}
+
+// Keyboard activation for non-button elements marked role="button".
+document.addEventListener("keydown", (e) => {
+  const el = e.target;
+  if ((e.key === "Enter" || e.key === " ") && el instanceof HTMLElement && el.getAttribute("role") === "button" && el.tagName !== "BUTTON") {
+    e.preventDefault();
+    el.click();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  const top = getTopModal();
+  if (!top) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    (MODAL_CLOSERS[top.id] || (() => hideModal(top.id)))();
+  } else if (e.key === "Tab") {
+    const items = getFocusable(top);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (!top.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+
 // ===== GEMINI API KEY MODAL LOGIC =====
 function getGeminiModel() {
   const saved = localStorage.getItem("gemini_model");
@@ -2223,11 +2343,11 @@ function openApiKeyModal() {
   const savedModel = getGeminiModel();
   document.getElementById("geminiApiKey").value = savedKey;
   document.getElementById("geminiModel").value = savedModel;
-  document.getElementById("apiKeyModal").classList.add("open");
+  showModal("apiKeyModal");
 }
 
 function closeApiKeyModal() {
-  document.getElementById("apiKeyModal").classList.remove("open");
+  hideModal("apiKeyModal");
 }
 
 function toggleApiKeyVisibility() {
@@ -2360,7 +2480,7 @@ function buildIsNewComparisonRow(currentIsNew, suggestedIsNew) {
 }
 
 function closeAiPreviewModal() {
-  document.getElementById("aiPreviewModal").classList.remove("open");
+  hideModal("aiPreviewModal");
   pendingAiSuggestions = null;
 }
 
@@ -2528,7 +2648,7 @@ Retorne APENAS o objeto JSON conforme o schema solicitado.`;
     pendingAiSuggestions = data;
     
     // Open preview modal
-    document.getElementById("aiPreviewModal").classList.add("open");
+    showModal("aiPreviewModal");
   } catch (error) {
     console.error("Erro no auto-preenchimento:", error);
     alert(`Erro ao preencher com IA: ${error.message}\nVerifique se a chave de API está correta ou se o nome da ferramenta é válido.`);
@@ -2553,7 +2673,7 @@ function openToolModal() {
   // Render categories checkboxes
   buildCategoriesFormCheckboxes();
   
-  document.getElementById("toolModal").classList.add("open");
+  showModal("toolModal");
 }
 
 function buildCategoriesFormCheckboxes(selectedCats = []) {
@@ -2612,7 +2732,7 @@ function addNewCategoryToForm() {
 }
 
 function closeToolModal() {
-  document.getElementById("toolModal").classList.remove("open");
+  hideModal("toolModal");
 }
 
 function saveToolForm(event) {
@@ -2699,7 +2819,7 @@ function editTool(globalIndex, event) {
   
   buildCategoriesFormCheckboxes(t.cats);
   
-  document.getElementById("toolModal").classList.add("open");
+  showModal("toolModal");
 }
 
 function deleteTool(globalIndex, event) {
@@ -2730,11 +2850,11 @@ function deleteTool(globalIndex, event) {
 // ===== EXPORT MODAL LOGIC =====
 function openExportModal() {
   document.getElementById("jsonCopierTextArea").style.display = "none";
-  document.getElementById("exportModal").classList.add("open");
+  showModal("exportModal");
 }
 
 function closeExportModal() {
-  document.getElementById("exportModal").classList.remove("open");
+  hideModal("exportModal");
 }
 
 function showJSONTextArea() {
