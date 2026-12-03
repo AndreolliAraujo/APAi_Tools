@@ -1632,7 +1632,8 @@ function readJSON(key, fallback) {
 // Accepts bare domains like "example.com/path" by assuming https://
 function normalizeUrl(value) {
   const url = String(value ?? "").trim();
-  if (!isSafeUrl(url) && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url)) return `https://${url}`;
+  if (isSafeUrl(url)) return new URL(url).href;
+  if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url)) return `https://${url}`;
   return url;
 }
 
