@@ -1683,9 +1683,7 @@ function rememberRemovedDefault(name) {
 function mergeNewDefaults(list) {
   const removed = new Set(readJSON(STORAGE_KEYS.removedDefaults, []).map(normalizeName));
   const existing = new Set(list.map(t => normalizeName(t.name)));
-  const existingUrls = new Set(list.map(t => normalizeUrl(t.url)));
-  const additions = defaultTools.filter(t =>
-    !existing.has(normalizeName(t.name)) && !removed.has(normalizeName(t.name)) && !existingUrls.has(normalizeUrl(t.url)));
+  const additions = defaultTools.filter(t => !existing.has(normalizeName(t.name)) && !removed.has(normalizeName(t.name)));
   const room = Math.max(0, MAX_TOOLS - list.length);
   return [...list, ...additions.slice(0, room)];
 }
