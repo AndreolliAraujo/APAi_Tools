@@ -2499,7 +2499,8 @@ function applyAiSuggestions() {
     document.getElementById("formRank").value = RANK_OPTIONS.includes(data.rank) ? data.rank : "B";
   }
   if (document.getElementById("check-url").checked) {
-    document.getElementById("formUrl").value = isSafeUrl(data.url) ? data.url.trim() : "";
+    const suggestedUrl = normalizeUrl(data.url);
+    document.getElementById("formUrl").value = isSafeUrl(suggestedUrl) ? suggestedUrl : "";
   }
   if (document.getElementById("check-desc").checked) {
     document.getElementById("formDesc").value = data.desc || "";
