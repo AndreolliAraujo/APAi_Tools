@@ -8,7 +8,7 @@ Diretório curado de ferramentas de IA em um único arquivo HTML (HTML + CSS + J
 
 - Acesse o [site publicado](https://andreolliaraujo.github.io/APAi_Tools/) (GitHub Pages, atualizado a cada push na `main`).
 - Para rodar localmente, abra o `index.html` direto no navegador ou sirva a pasta com qualquer servidor estático (ex.: Live Server do VS Code na porta 5501, ou `python3 -m http.server`).
-- O `ai-tools-directory.html` apenas redireciona para o `index.html` (para manter links antigos).
+- Os arquivos `APAi-tools.html` e `ai-tools-directory.html` apenas redirecionam para o `index.html` (para manter links antigos).
 
 ## Funcionalidades
 
