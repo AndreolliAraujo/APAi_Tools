@@ -1390,7 +1390,6 @@
         <label for="geminiModel">Modelo do Gemini</label>
         <select id="geminiModel" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text-main); font-family: var(--font-primary);">
           <option value="gemini-3.8-flash">Gemini 3.8 Flash (Super rápido, recomendado)</option>
-          <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Raciocínio avançado, mais preciso)</option>
         </select>
       </div>
     </div>
@@ -1590,7 +1589,7 @@ const MAX_TOOLS = 150;
 const COST_OPTIONS = ["Gratuito", "Freemium", "Pago"];
 const RANK_OPTIONS = ["S", "A", "B", "C"];
 const DEFAULT_CATEGORIES = ["Texto", "Pesquisa", "Imagem", "Vídeo", "Áudio", "Código", "Automação", "Dev", "Escrita", "Produtividade", "3D"];
-const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.1-pro-preview"];
+const GEMINI_MODELS = ["gemini-3.8-flash"];
 const DEFAULT_GEMINI_MODEL = GEMINI_MODELS[0];
 const STORAGE_KEYS = {
   tools: "ai_tools_db",
