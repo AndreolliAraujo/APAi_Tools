@@ -1220,7 +1220,7 @@
 <!-- ================= MODALS ================= -->
 
 <!-- ADD / EDIT TOOL MODAL -->
-<div class="modal-backdrop" id="toolModal">
+<div class="modal-backdrop" id="toolModal" inert>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-header">
       <h3 id="modalTitle">Adicionar Nova Ferramenta</h3>
@@ -1299,7 +1299,7 @@
 </div>
 
 <!-- EXPORT & INTEGRATION MODAL -->
-<div class="modal-backdrop" id="exportModal">
+<div class="modal-backdrop" id="exportModal" inert>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle" style="max-width: 500px;">
     <div class="modal-header">
       <h3 id="exportModalTitle">Salvar & Exportar Dados</h3>
@@ -1361,7 +1361,7 @@
 
 
 <!-- GEMINI API KEY CONFIGURATION MODAL -->
-<div class="modal-backdrop" id="apiKeyModal">
+<div class="modal-backdrop" id="apiKeyModal" inert>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="apiKeyModalTitle" style="max-width: 500px;">
     <div class="modal-header">
       <h3 id="apiKeyModalTitle">Configuração da API Key Gemini</h3>
@@ -1402,7 +1402,7 @@
 </div>
 
 <!-- AI SUGGESTIONS REVIEW MODAL -->
-<div class="modal-backdrop" id="aiPreviewModal" style="z-index: 110;">
+<div class="modal-backdrop" id="aiPreviewModal" inert style="z-index: 110;">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aiPreviewModalTitle" style="max-width: 550px;">
     <div class="modal-header">
       <h3 id="aiPreviewModalTitle" style="display:flex; align-items:center; gap:8px;">✨ Revisar Sugestões da IA</h3>
@@ -2287,6 +2287,7 @@ function getTopModal() {
 function showModal(id) {
   const backdrop = document.getElementById(id);
   if (!backdrop.classList.contains("open")) modalReturnFocus[id] = document.activeElement;
+  backdrop.inert = false;
   backdrop.classList.add("open");
   const pos = modalStack.indexOf(id);
   if (pos > -1) modalStack.splice(pos, 1);
@@ -2296,7 +2297,9 @@ function showModal(id) {
 }
 
 function hideModal(id) {
-  document.getElementById(id).classList.remove("open");
+  const backdrop = document.getElementById(id);
+  backdrop.classList.remove("open");
+  backdrop.inert = true;
   const pos = modalStack.indexOf(id);
   if (pos > -1) modalStack.splice(pos, 1);
   const prev = modalReturnFocus[id];
