@@ -1594,8 +1594,9 @@ function isSafeUrl(value) {
   }
 }
 
+// Returns the parsed absolute href so variants like "https:example.com" don't render as relative links.
 function safeUrl(value) {
-  return isSafeUrl(value) ? escapeHtml(String(value).trim()) : "#";
+  return isSafeUrl(value) ? escapeHtml(new URL(String(value).trim()).href) : "#";
 }
 
 function cssToken(value) {
