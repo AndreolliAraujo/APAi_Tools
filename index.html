@@ -1633,6 +1633,7 @@ function readJSON(key, fallback) {
 function normalizeUrl(value) {
   const url = String(value ?? "").trim();
   if (isSafeUrl(url)) return new URL(url).href;
+  if (url.startsWith("//") && isSafeUrl(`https:${url}`)) return new URL(`https:${url}`).href;
   if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url)) return `https://${url}`;
   return url;
 }
