@@ -1289,7 +1289,7 @@
         <div class="export-option-icon">📄</div>
         <div class="export-option-info">
           <h4>Exportar HTML Atualizado</h4>
-          <p>Baixa um novo arquivo .html pronto com todo o banco atualizado.</p>
+          <p>Baixa um novo index.html pronto com todo o banco atualizado.</p>
         </div>
       </div>
 
@@ -1404,12 +1404,16 @@
 
 <!-- ================= DATABASE & CONTROLLER SCRIPT ================= -->
 <script id="main-script">
+// Pristine copy of this page (captured before any rendering) used as the template for "Exportar HTML".
+const PAGE_TEMPLATE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
 // ===== DATABASE: ferramentas ÚNICAS, verificadas =====
 // When adding tools to defaultTools: increment DATA_VERSION and list the new names under that version.
 // Only names listed for versions newer than the user's stored version are merged, so tools a user
-// deleted before removals were tracked are not re-added.
-const DATA_VERSION = 1;
-const DEFAULT_ADDITIONS = {};
+// deleted before removals were tracked are not re-added. "Exportar HTML" updates both automatically.
+const DATA_VERSION = 2;
+const DEFAULT_ADDITIONS = {"2":["Odysseus","9router","Abacus"]};
+/* DEFAULT_TOOLS_START */
 const defaultTools = [
   // ─── TEXTO / LLM ───
   {name:"ChatGPT",company:"OpenAI",cats:["Texto","Código","Pesquisa"],desc:"Assistente multimodal líder com GPT-4o, voz, imagem e vídeo",cost:"Freemium",url:"https://chat.openai.com",rank:"S",isNew:false},
@@ -1513,6 +1517,7 @@ const defaultTools = [
   {name:"Dust",company:"Dust",cats:["Automação","Produtividade"],desc:"Agentes IA corporativos conectados aos dados da empresa",cost:"Pago",url:"https://dust.tt",rank:"B",isNew:false},
   {name:"Relevance AI",company:"Relevance AI",cats:["Automação"],desc:"Plataforma no-code para criar e gerenciar agentes IA",cost:"Freemium",url:"https://relevanceai.com",rank:"B",isNew:true},
   {name:"Composio",company:"Composio",cats:["Automação","Dev"],desc:"150+ integrações de ferramentas para agentes de IA",cost:"Freemium",url:"https://composio.dev",rank:"C",isNew:true},
+  {name:"Odysseus",company:"Odysseus AI",cats:["Automação","Escrita","Pesquisa","Produtividade"],desc:"Ferramenta de IA para pesquisa e automação, otimizando o processamento, análise e síntese de informações complexas.",cost:"Freemium",url:"https://odysseus.ai",rank:"B",isNew:true},
 
   // ─── DEV / INFRAESTRUTURA ───
   {name:"OpenRouter",company:"OpenRouter",cats:["Dev"],desc:"Gateway unificado para 100+ LLMs com uma única API",cost:"Freemium",url:"https://openrouter.ai",rank:"A",isNew:false},
@@ -1528,6 +1533,8 @@ const defaultTools = [
   {name:"Vercel AI SDK",company:"Vercel",cats:["Dev","Código"],desc:"SDK TypeScript para integrar IA em apps web facilmente",cost:"Gratuito",url:"https://sdk.vercel.ai",rank:"B",isNew:false},
   {name:"Weights & Biases",company:"W&B",cats:["Dev"],desc:"MLOps: tracking de experimentos, avaliação e deploy",cost:"Freemium",url:"https://wandb.ai",rank:"A",isNew:false},
   {name:"LiteLLM",company:"Open Source",cats:["Dev"],desc:"Proxy unificado para chamar 100+ LLMs com formato OpenAI",cost:"Gratuito",url:"https://litellm.ai",rank:"B",isNew:true},
+  {name:"9router",company:"9router",cats:["Automação","Dev"],desc:"Plataforma de roteamento e balanceamento de carga para microserviços com automação inteligente de tráfego.",cost:"Freemium",url:"https://9router.io",rank:"B",isNew:false},
+  {name:"Abacus",company:"Abacus.AI",cats:["Automação","Dev","Plataforma IA","Produtividade"],desc:"Plataforma completa para empresas desenvolverem, implantarem e gerenciarem modelos de IA personalizados com MLOps.",cost:"Pago",url:"https://abacus.ai",rank:"A",isNew:false},
 
   // ─── ESCRITA / CONTEÚDO ───
   {name:"Jasper",company:"Jasper AI",cats:["Escrita","Produtividade"],desc:"Criação de conteúdo de marketing com IA e templates",cost:"Pago",url:"https://jasper.ai",rank:"B",isNew:false},
@@ -1550,6 +1557,7 @@ const defaultTools = [
   {name:"Spline AI",company:"Spline",cats:["3D","Código"],desc:"Design 3D colaborativo no browser com geração por IA",cost:"Freemium",url:"https://spline.design",rank:"B",isNew:false},
   {name:"CSM AI",company:"CSM",cats:["3D","Dev"],desc:"World engine: gera mundos 3D interativos com IA",cost:"Freemium",url:"https://csm.ai",rank:"C",isNew:true}
 ];
+/* DEFAULT_TOOLS_END */
 
 // ===== DATA RULES =====
 const MAX_TOOLS = 150;
@@ -1608,13 +1616,15 @@ function cssToken(value) {
 
 // ===== INITIALIZATION =====
 window.addEventListener("DOMContentLoaded", () => {
+  // Capture before the first render: filterTable() rewrites the hash via updateURLHash().
+  const initialHash = window.location.hash;
   initTheme();
   loadData();
   buildCatCounters();
   populateDropdownFilters();
   applyInitialSort();
   filterTable();
-  syncFiltersFromURL();
+  syncFiltersFromURL(initialHash);
 });
 
 // ===== DATA OPERATIONS =====
@@ -2745,77 +2755,40 @@ function exportJSONFile() {
   showToast("Backup JSON baixado");
 }
 
+// JSON for embedding in the exported <script>: escaping "<" and "/" keeps data from closing the
+// script tag or forming the DEFAULT_TOOLS_* markers (both are valid JS string escapes).
+function toScriptJSON(value) {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\//g, "\\/");
+}
+
+// Serializes tools as a JS array literal, one tool per line.
+function serializeToolsForScript(list) {
+  return "[\n" + list.map(t => "  " + toScriptJSON(t)).join(",\n") + "\n]";
+}
+
 function exportHTMLFile() {
-  // Dynamically reconstruct the source of the page, replacing the hardcoded defaultTools array
-  // with the currently updated database.
-  
-  // Clean DOM elements to initial state first
-  const prevSearch = document.getElementById("search").value;
-  const prevCat = document.getElementById("catFilter").value;
-  const prevCost = document.getElementById("costFilter").value;
-  const prevRank = document.getElementById("rankFilter").value;
-  const prevEditor = editorMode;
-  const prevFavsFilter = showOnlyFavorites;
-
-  // ── SECURITY: clear the API key input before the DOM snapshot ──────────────
-  // document.documentElement.innerHTML serializes current input values.
-  // If the key field has a value it would be embedded in clear-text in the
-  // exported file. We blank the field here and restore it right after.
-  const apiKeyInput = document.getElementById("geminiApiKey");
-  const prevApiKeyInputValue = apiKeyInput ? apiKeyInput.value : "";
-  if (apiKeyInput) apiKeyInput.value = "";
-  // ───────────────────────────────────────────────────────────────────────────
-
-  // Reset controls to clean template values
-  document.getElementById("search").value = "";
-  document.getElementById("catFilter").value = "";
-  document.getElementById("costFilter").value = "";
-  document.getElementById("rankFilter").value = "";
-  showOnlyFavorites = false;
-  
-  // Temporarily turn off editor mode to avoid exporting raw editor controls in table rows
-  if (editorMode) {
-    editorMode = false;
-    document.getElementById("adminBar").style.display = "none";
-    document.getElementById("editorModeBtn").classList.remove("active");
-  }
-  
-  filterTable(); // Render clean tables
-
-  // Get current document content
-  let docHTML = document.documentElement.innerHTML;
-  
-  // Reconstruct full file
-  let fullHTML = "<!DOCTYPE html>\n<html lang=\"pt-BR\" data-theme=\"" + currentTheme + "\">\n" + docHTML + "\n</html>";
-
-  // Re-serialize the tools array and replace the defaultTools definition in script tag!
-  // This will permanently save the changes inside the code itself.
-  const serializedTools = JSON.stringify(tools, null, 2);
-  
-  // Regex matches 'const defaultTools = [ ... ];'
-  const toolsRegex = /const defaultTools\s*=\s*\[[\s\S]*?\];/;
-  
-  if (toolsRegex.test(fullHTML)) {
-    fullHTML = fullHTML.replace(toolsRegex, "const defaultTools = " + serializedTools + ";");
-  } else {
-    alert("Erro interno: Não foi possível injetar os dados no script. Baixando como cópia secundária.");
+  // Rebuild the file from the pristine template, replacing only the defaultTools block
+  // and bumping DATA_VERSION so existing users of the exported file receive the new entries.
+  const toolsBlock = /\/\* DEFAULT_TOOLS_START \*\/[\s\S]*?\/\* DEFAULT_TOOLS_END \*\//;
+  // Anchored to line start so the patterns can't match their own source in this function.
+  const versionLine = /^const DATA_VERSION = \d+;/m;
+  const additionsLine = /^const DEFAULT_ADDITIONS = [\s\S]*?;$/m;
+  if (!toolsBlock.test(PAGE_TEMPLATE) || !versionLine.test(PAGE_TEMPLATE) || !additionsLine.test(PAGE_TEMPLATE)) {
+    alert("Erro interno: não foi possível localizar o bloco de dados no template.");
+    return;
   }
 
-  // Restore active user UI state
-  document.getElementById("search").value = prevSearch;
-  document.getElementById("catFilter").value = prevCat;
-  document.getElementById("costFilter").value = prevCost;
-  document.getElementById("rankFilter").value = prevRank;
-  showOnlyFavorites = prevFavsFilter;
-  if (prevEditor) {
-    editorMode = true;
-    document.getElementById("adminBar").style.display = "flex";
-    document.getElementById("editorModeBtn").classList.add("active");
-  }
-  // ── SECURITY: restore the API key field value after the snapshot ────────────
-  if (apiKeyInput) apiKeyInput.value = prevApiKeyInputValue;
-  // ───────────────────────────────────────────────────────────────────────────
-  filterTable(); // Restore custom rendering
+  // Register tools that aren't in the current defaults as additions of the new version.
+  const nextVersion = DATA_VERSION + 1;
+  const defaultNames = new Set(defaultTools.map(t => normalizeName(t.name)));
+  const newNames = tools.filter(t => !defaultNames.has(normalizeName(t.name))).map(t => t.name);
+  const additions = { ...DEFAULT_ADDITIONS };
+  if (newNames.length) additions[nextVersion] = newNames;
+
+  const fullHTML = PAGE_TEMPLATE
+    .replace(versionLine, () => `const DATA_VERSION = ${nextVersion};`)
+    .replace(additionsLine, () => `const DEFAULT_ADDITIONS = ${toScriptJSON(additions)};`)
+    .replace(toolsBlock, () => `/* DEFAULT_TOOLS_START */\nconst defaultTools = ${serializeToolsForScript(tools)};\n/* DEFAULT_TOOLS_END */`);
 
   // Trigger browser download using blob URL (100% offline compatible)
   const blob = new Blob([fullHTML], { type: "text/html;charset=utf-8" });
@@ -2823,7 +2796,7 @@ function exportHTMLFile() {
   
   const a = document.createElement("a");
   a.href = url;
-  a.download = "ai-tools-directory.html";
+  a.download = "index.html";
   document.body.appendChild(a);
   a.click();
   
@@ -2916,8 +2889,7 @@ function updateURLHash() {
   }
 }
 
-function syncFiltersFromURL() {
-  const hash = window.location.hash;
+function syncFiltersFromURL(hash = window.location.hash) {
   if (!hash || hash.length <= 1) return;
   
   const params = new URLSearchParams(hash.substring(1));
