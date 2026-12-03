@@ -30,3 +30,7 @@ Ative pelo botão **Modo Editor** para adicionar, editar e excluir ferramentas. 
 - Limite: `MAX_TOOLS` (150) ferramentas.
 
 Chaves do localStorage: `ai_tools_db`, `ai_tools_favs`, `ai_tools_data_version`, `ai_tools_removed_defaults`, `ai_tools_db_backup`, `ai_tools_view`, `ai_tools_theme`, `gemini_api_key`, `gemini_model`.
+
+## Licença
+
+Distribuído sob a [GNU General Public License v3.0](LICENSE).
