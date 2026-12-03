@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🚀 AI Tools Directory 2026</title>
+  <title>APAi_Tools</title>
   <meta name="description" content="Diretório curado de ferramentas de IA com rankings em tiers, categorias, custos, busca e favoritos.">
   <meta name="theme-color" content="#0f172a">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="AI Tools Directory 2026">
+  <meta property="og:title" content="APAi_Tools">
   <meta property="og:description" content="Diretório curado de ferramentas de IA com rankings em tiers, categorias, custos, busca e favoritos.">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
@@ -1111,7 +1111,7 @@
       </button>
     </div>
 
-    <h1>🚀 AI Tools Directory 2026</h1>
+    <h1>🚀 APAi_Tools</h1>
     <p class="subtitle">Diretório curado com ferramentas de IA verificadas — sem duplicatas, com rankings em tiers e categorias múltiplas. Desenvolvido para facilitar a busca e gestão de IAs.</p>
     
     <!-- STATS COUNTERS -->
@@ -1136,7 +1136,7 @@
 
     <div class="filters-group">
       <!-- Category dropdown filter -->
-      <select id="catFilter" onchange="filterTable()">
+      <select id="catFilter" onchange="setCatFilter(this.value)">
         <option value="">Todas categorias</option>
       </select>
       
@@ -1204,7 +1204,7 @@
 
   <!-- FOOTER -->
   <footer>
-    AI Tools Directory 2026 — Dados verificados. Atualizado dinamicamente. Salvo de forma persistente.
+    APAi_Tools — Dados verificados. Atualizado dinamicamente. Salvo de forma persistente.
   </footer>
 
 </div>
@@ -1990,7 +1990,7 @@ function renderCard(t, globalIndex) {
 // ===== SEARCH, FILTER & SORT ENGINE =====
 function getFilteredData() {
   const searchVal = document.getElementById("search").value.toLowerCase().trim();
-  const catVal = document.getElementById("catFilter").value || activeCatFilter;
+  const catVal = activeCatFilter;
   const costVal = document.getElementById("costFilter").value;
   const rankVal = document.getElementById("rankFilter").value;
 
@@ -2499,7 +2499,8 @@ function applyAiSuggestions() {
     document.getElementById("formRank").value = RANK_OPTIONS.includes(data.rank) ? data.rank : "B";
   }
   if (document.getElementById("check-url").checked) {
-    document.getElementById("formUrl").value = isSafeUrl(data.url) ? data.url.trim() : "";
+    const suggestedUrl = normalizeUrl(data.url);
+    document.getElementById("formUrl").value = isSafeUrl(suggestedUrl) ? suggestedUrl : "";
   }
   if (document.getElementById("check-desc").checked) {
     document.getElementById("formDesc").value = data.desc || "";
@@ -2647,7 +2648,9 @@ Retorne APENAS o objeto JSON conforme o schema solicitado.`;
     // Save state
     pendingAiSuggestions = data;
     
-    // Open preview modal
+    // Re-enable and focus the button so closing the preview returns focus to it.
+    btn.disabled = false;
+    btn.focus();
     showModal("aiPreviewModal");
   } catch (error) {
     console.error("Erro no auto-preenchimento:", error);
@@ -2798,6 +2801,11 @@ function saveToolForm(event) {
   buildCatCounters();
   populateDropdownFilters();
   filterTable();
+  // The list was re-rendered, so return focus to the new Edit button instead of the removed one.
+  if (editIdx !== -1) {
+    const editBtn = document.querySelector(`button[onclick="editTool(${editIdx}, event)"]`);
+    if (editBtn) modalReturnFocus.toolModal = editBtn;
+  }
   closeToolModal();
 }
 
@@ -2991,7 +2999,7 @@ function resetToFactorySettings() {
 // ===== URL SYNCHRONIZATION (Deep Linking) =====
 function updateURLHash() {
   const searchVal = encodeURIComponent(document.getElementById("search").value.trim());
-  const catVal = encodeURIComponent(document.getElementById("catFilter").value || activeCatFilter);
+  const catVal = encodeURIComponent(activeCatFilter);
   const costVal = encodeURIComponent(document.getElementById("costFilter").value);
   const rankVal = encodeURIComponent(document.getElementById("rankFilter").value);
   
