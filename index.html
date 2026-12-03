@@ -1814,6 +1814,8 @@ function buildCatCounters() {
   });
   
   const el = document.getElementById("catCounters");
+  // Keep keyboard focus on the same pill across the rebuild.
+  const focusedCat = el.contains(document.activeElement) ? document.activeElement.closest(".cat-counter")?.dataset.cat : undefined;
   
   // Clean first
   el.innerHTML = "";
@@ -1822,6 +1824,7 @@ function buildCatCounters() {
   const allPill = document.createElement("span");
   allPill.className = `cat-counter ${activeCatFilter === "" ? "active" : ""}`;
   allPill.textContent = `Todas (${tools.length})`;
+  allPill.dataset.cat = "";
   allPill.setAttribute("role", "button");
   allPill.tabIndex = 0;
   allPill.setAttribute("aria-pressed", String(activeCatFilter === ""));
@@ -1840,6 +1843,10 @@ function buildCatCounters() {
     pill.onclick = () => setCatFilter(c);
     el.appendChild(pill);
   });
+
+  if (focusedCat !== undefined) {
+    [...el.querySelectorAll(".cat-counter")].find(p => p.dataset.cat === focusedCat)?.focus();
+  }
 }
 
 function populateDropdownFilters() {
