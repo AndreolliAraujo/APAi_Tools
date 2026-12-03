@@ -1317,7 +1317,7 @@
         <div class="export-option-icon" style="background:linear-gradient(135deg, #ef4444, #991b1b)">🔄</div>
         <div class="export-option-info">
           <h4>Restaurar Banco de Dados Original</h4>
-          <p>Apaga as modificações e restaura a lista padrão de 150 ferramentas.</p>
+          <p>Apaga as modificações e restaura a lista padrão de ferramentas.</p>
         </div>
       </div>
 
@@ -1365,7 +1365,6 @@
         <select id="geminiModel" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text-main); font-family: var(--font-primary);">
           <option value="gemini-2.5-flash">Gemini 2.5 Flash (Super rápido, recomendado)</option>
           <option value="gemini-2.5-pro">Gemini 2.5 Pro (Raciocínio avançado, mais preciso)</option>
-          <option value="gemini-1.5-flash">Gemini 1.5 Flash (Legado)</option>
         </select>
       </div>
     </div>
@@ -1405,7 +1404,9 @@
 
 <!-- ================= DATABASE & CONTROLLER SCRIPT ================= -->
 <script id="main-script">
-// ===== DATABASE: 150 ferramentas ÚNICAS, verificadas =====
+// ===== DATABASE: ferramentas ÚNICAS, verificadas =====
+// Increment DATA_VERSION whenever defaultTools changes so returning users receive new entries.
+const DATA_VERSION = 1;
 const defaultTools = [
   // ─── TEXTO / LLM ───
   {name:"ChatGPT",company:"OpenAI",cats:["Texto","Código","Pesquisa"],desc:"Assistente multimodal líder com GPT-4o, voz, imagem e vídeo",cost:"Freemium",url:"https://chat.openai.com",rank:"S",isNew:false},
@@ -1547,6 +1548,21 @@ const defaultTools = [
   {name:"CSM AI",company:"CSM",cats:["3D","Dev"],desc:"World engine: gera mundos 3D interativos com IA",cost:"Freemium",url:"https://csm.ai",rank:"C",isNew:true}
 ];
 
+// ===== DATA RULES =====
+const MAX_TOOLS = 150;
+const COST_OPTIONS = ["Gratuito", "Freemium", "Pago"];
+const RANK_OPTIONS = ["S", "A", "B", "C"];
+const DEFAULT_CATEGORIES = ["Texto", "Pesquisa", "Imagem", "Vídeo", "Áudio", "Código", "Automação", "Dev", "Escrita", "Produtividade", "3D"];
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro"];
+const DEFAULT_GEMINI_MODEL = GEMINI_MODELS[0];
+const STORAGE_KEYS = {
+  tools: "ai_tools_db",
+  favs: "ai_tools_favs",
+  dataVersion: "ai_tools_data_version",
+  removedDefaults: "ai_tools_removed_defaults",
+  backup: "ai_tools_db_backup"
+};
+
 // ===== APPLICATION STATE =====
 let tools = [];
 let favorites = [];
@@ -1598,29 +1614,90 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 
 // ===== DATA OPERATIONS =====
+function normalizeName(name) {
+  return String(name ?? "").trim().toLowerCase();
+}
+
+function readJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    console.error(`Erro ao ler "${key}" do localStorage.`, e);
+    return fallback;
+  }
+}
+
+// Accepts bare domains like "example.com/path" by assuming https://
+function normalizeUrl(value) {
+  const url = String(value ?? "").trim();
+  if (!isSafeUrl(url) && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url)) return `https://${url}`;
+  return url;
+}
+
+// Returns { tool } with a normalized copy, or { error } describing the first problem found.
+function validateTool(raw) {
+  if (!raw || typeof raw !== "object") return { error: "registro inválido" };
+  const str = v => (typeof v === "string" ? v.trim() : "");
+  const name = str(raw.name);
+  if (!name) return { error: "nome ausente" };
+  const company = str(raw.company);
+  const desc = str(raw.desc);
+  if (!COST_OPTIONS.includes(raw.cost)) return { error: `"${name}": custo inválido` };
+  if (!RANK_OPTIONS.includes(raw.rank)) return { error: `"${name}": rank inválido` };
+  const url = normalizeUrl(raw.url);
+  if (!isSafeUrl(url)) return { error: `"${name}": URL inválida` };
+  const cats = Array.isArray(raw.cats) ? [...new Set(raw.cats.map(str).filter(Boolean))] : [];
+  if (cats.length === 0) return { error: `"${name}": nenhuma categoria` };
+  return { tool: { name, company, cats, desc, cost: raw.cost, url, rank: raw.rank, isNew: raw.isNew === true } };
+}
+
+// Validates a list, dropping invalid entries and duplicate names (first occurrence wins).
+function sanitizeTools(list) {
+  const seen = new Set();
+  const valid = [];
+  const errors = [];
+  (Array.isArray(list) ? list : []).forEach(raw => {
+    const { tool, error } = validateTool(raw);
+    if (error) return errors.push(error);
+    const key = normalizeName(tool.name);
+    if (seen.has(key)) return errors.push(`"${tool.name}": nome duplicado`);
+    seen.add(key);
+    valid.push(tool);
+  });
+  return { valid, errors };
+}
+
+// Adds defaultTools entries the user has never seen, skipping ones they deliberately removed.
+function mergeNewDefaults(list) {
+  const removed = new Set(readJSON(STORAGE_KEYS.removedDefaults, []).map(normalizeName));
+  const existing = new Set(list.map(t => normalizeName(t.name)));
+  const additions = defaultTools.filter(t => !existing.has(normalizeName(t.name)) && !removed.has(normalizeName(t.name)));
+  const room = Math.max(0, MAX_TOOLS - list.length);
+  return [...list, ...additions.slice(0, room)];
+}
+
 function loadData() {
   // Load tools
-  const localTools = localStorage.getItem("ai_tools_db");
-  if (localTools) {
-    try {
-      tools = JSON.parse(localTools);
-    } catch (e) {
-      console.error("Erro ao carregar banco do localStorage, usando backup.", e);
-      tools = [...defaultTools];
+  const storedTools = readJSON(STORAGE_KEYS.tools, null);
+  if (Array.isArray(storedTools)) {
+    const { valid, errors } = sanitizeTools(storedTools);
+    if (errors.length) {
+      console.warn("Registros inválidos ignorados no localStorage:", errors);
+      localStorage.setItem(STORAGE_KEYS.backup, JSON.stringify(storedTools));
     }
+    tools = valid;
+    const storedVersion = parseInt(localStorage.getItem(STORAGE_KEYS.dataVersion), 10) || 0;
+    if (storedVersion < DATA_VERSION) tools = mergeNewDefaults(tools);
   } else {
-    tools = [...defaultTools];
+    tools = defaultTools.map(t => ({ ...t, cats: [...t.cats] }));
   }
+  localStorage.setItem(STORAGE_KEYS.dataVersion, String(DATA_VERSION));
 
-  // Load favorites
-  const localFavs = localStorage.getItem("ai_tools_favs");
-  if (localFavs) {
-    try {
-      favorites = JSON.parse(localFavs);
-    } catch (e) {
-      favorites = [];
-    }
-  }
+  // Load favorites (keep only names that still exist)
+  const toolNames = new Set(tools.map(t => t.name));
+  const storedFavs = readJSON(STORAGE_KEYS.favs, []);
+  favorites = Array.isArray(storedFavs) ? storedFavs.filter(n => toolNames.has(n)) : [];
 
   // Load view mode
   const localView = localStorage.getItem("ai_tools_view");
@@ -1639,13 +1716,13 @@ function loadData() {
 }
 
 function saveDataToLocal() {
-  localStorage.setItem("ai_tools_db", JSON.stringify(tools));
-  localStorage.setItem("ai_tools_favs", JSON.stringify(favorites));
+  localStorage.setItem(STORAGE_KEYS.tools, JSON.stringify(tools));
+  localStorage.setItem(STORAGE_KEYS.favs, JSON.stringify(favorites));
   updateStats();
 }
 
 function updateStats() {
-  document.getElementById("totalTools").textContent = tools.length + " / 150";
+  document.getElementById("totalTools").textContent = `${tools.length} / ${MAX_TOOLS}`;
   document.getElementById("totalCats").textContent = getAllCategories().length;
   document.getElementById("totalNew").textContent = tools.filter(t => t.isNew).length;
   document.getElementById("totalFree").textContent = tools.filter(t => t.cost === "Gratuito").length;
@@ -2099,9 +2176,14 @@ function showToast(message) {
 }
 
 // ===== GEMINI API KEY MODAL LOGIC =====
+function getGeminiModel() {
+  const saved = localStorage.getItem("gemini_model");
+  return GEMINI_MODELS.includes(saved) ? saved : DEFAULT_GEMINI_MODEL;
+}
+
 function openApiKeyModal() {
   const savedKey = localStorage.getItem("gemini_api_key") || "";
-  const savedModel = localStorage.getItem("gemini_model") || "gemini-2.5-flash";
+  const savedModel = getGeminiModel();
   document.getElementById("geminiApiKey").value = savedKey;
   document.getElementById("geminiModel").value = savedModel;
   document.getElementById("apiKeyModal").classList.add("open");
@@ -2254,13 +2336,13 @@ function applyAiSuggestions() {
     document.getElementById("formCompany").value = data.company || "";
   }
   if (document.getElementById("check-cost").checked) {
-    document.getElementById("formCost").value = data.cost || "Freemium";
+    document.getElementById("formCost").value = COST_OPTIONS.includes(data.cost) ? data.cost : "Freemium";
   }
   if (document.getElementById("check-rank").checked) {
-    document.getElementById("formRank").value = data.rank || "B";
+    document.getElementById("formRank").value = RANK_OPTIONS.includes(data.rank) ? data.rank : "B";
   }
   if (document.getElementById("check-url").checked) {
-    document.getElementById("formUrl").value = data.url || "";
+    document.getElementById("formUrl").value = isSafeUrl(data.url) ? data.url.trim() : "";
   }
   if (document.getElementById("check-desc").checked) {
     document.getElementById("formDesc").value = data.desc || "";
@@ -2294,7 +2376,7 @@ async function autoFillWithAI() {
     return;
   }
   
-  const model = localStorage.getItem("gemini_model") || "gemini-2.5-flash";
+  const model = getGeminiModel();
   const btn = document.getElementById("aiFillBtn");
   const icon = document.getElementById("aiFillBtnIcon");
   const text = document.getElementById("aiFillBtnText");
@@ -2306,7 +2388,7 @@ async function autoFillWithAI() {
   icon.textContent = "⏳";
   text.textContent = "Buscando...";
   
-  const categoriesList = ["Texto", "Pesquisa", "Imagem", "Vídeo", "Áudio", "Código", "Automação", "Dev", "Escrita", "Produtividade", "3D"];
+  const categoriesList = DEFAULT_CATEGORIES;
   
   const promptText = `Você é um assistente especialista gerenciando um diretório de ferramentas de IA.
 Gere os detalhes exatos para a ferramenta de IA chamada: "${toolName}".
@@ -2423,8 +2505,8 @@ Retorne APENAS o objeto JSON conforme o schema solicitado.`;
 
 // ===== MODALS HANDLING =====
 function openToolModal() {
-  if (tools.length >= 150) {
-    alert("Você atingiu o limite de 150 ferramentas! Por favor, remova pelo menos uma ferramenta existente antes de cadastrar uma nova.");
+  if (tools.length >= MAX_TOOLS) {
+    alert(`Você atingiu o limite de ${MAX_TOOLS} ferramentas! Por favor, remova pelo menos uma ferramenta existente antes de cadastrar uma nova.`);
     return;
   }
   document.getElementById("modalTitle").textContent = "Adicionar Nova Ferramenta";
@@ -2440,8 +2522,7 @@ function openToolModal() {
 function buildCategoriesFormCheckboxes(selectedCats = []) {
   const allCats = getAllCategories();
   // Ensure we include standard default categories and any currently selected ones
-  const defaultCats = ["Texto", "Pesquisa", "Imagem", "Vídeo", "Áudio", "Código", "Automação", "Dev", "Escrita", "Produtividade", "3D"];
-  const uniqueCats = [...new Set([...allCats, ...defaultCats, ...selectedCats])].sort();
+  const uniqueCats = [...new Set([...allCats, ...DEFAULT_CATEGORIES, ...selectedCats])].sort();
   
   const container = document.getElementById("formCategoriesGrid");
   container.innerHTML = "";
@@ -2519,32 +2600,40 @@ function saveToolForm(event) {
     return;
   }
 
-  if (!isSafeUrl(url)) {
+  if (!isSafeUrl(normalizeUrl(url))) {
     alert("Informe uma URL válida começando com http:// ou https://");
     return;
   }
 
-  const toolData = { name, company, cats, desc, cost, url, rank, isNew };
+  const { tool: toolData, error } = validateTool({ name, company, cats, desc, cost, url, rank, isNew });
+  if (error) {
+    alert(`Dados inválidos: ${error}`);
+    return;
+  }
 
-  if (idxVal === "") {
+  const editIdx = idxVal === "" ? -1 : parseInt(idxVal, 10);
+  const duplicate = tools.some((t, i) => i !== editIdx && normalizeName(t.name) === normalizeName(toolData.name));
+  if (duplicate) {
+    alert(`Uma ferramenta com o nome "${toolData.name}" já existe no banco de dados!`);
+    return;
+  }
+
+  if (editIdx === -1) {
     // Add New
-    if (tools.length >= 150) {
-      alert("Limite de 150 ferramentas atingido! Remova uma ferramenta existente antes de cadastrar uma nova.");
-      return;
-    }
-    // Check duplication
-    const duplicate = tools.find(t => t.name.toLowerCase() === name.toLowerCase());
-    if (duplicate) {
-      alert(`Uma ferramenta com o nome "${name}" já existe no banco de dados!`);
+    if (tools.length >= MAX_TOOLS) {
+      alert(`Limite de ${MAX_TOOLS} ferramentas atingido! Remova uma ferramenta existente antes de cadastrar uma nova.`);
       return;
     }
     tools.unshift(toolData); // Add to the top of database
-    showToast(`Criada: ${name}`);
+    showToast(`Criada: ${toolData.name}`);
   } else {
-    // Edit existing
-    const idx = parseInt(idxVal, 10);
-    tools[idx] = toolData;
-    showToast(`Atualizada: ${name}`);
+    // Edit existing; keep favorites pointing to the renamed tool
+    const oldName = tools[editIdx].name;
+    if (oldName !== toolData.name) {
+      favorites = favorites.map(f => (f === oldName ? toolData.name : f));
+    }
+    tools[editIdx] = toolData;
+    showToast(`Atualizada: ${toolData.name}`);
   }
 
   saveDataToLocal();
@@ -2588,6 +2677,15 @@ function deleteTool(globalIndex, event) {
   const favIdx = favorites.indexOf(t.name);
   if (favIdx > -1) favorites.splice(favIdx, 1);
   
+  // Remember deleted default tools so future DATA_VERSION merges don't re-add them
+  if (defaultTools.some(d => normalizeName(d.name) === normalizeName(t.name))) {
+    const removed = readJSON(STORAGE_KEYS.removedDefaults, []);
+    if (!removed.map(normalizeName).includes(normalizeName(t.name))) {
+      removed.push(t.name);
+      localStorage.setItem(STORAGE_KEYS.removedDefaults, JSON.stringify(removed));
+    }
+  }
+
   // Remove from tools database
   tools.splice(globalIndex, 1);
   showToast(`Excluída com sucesso!`);
@@ -2724,14 +2822,23 @@ function importJSONFile(event) {
   const reader = new FileReader();
   reader.onload = function(e) {
     try {
-      let imported = JSON.parse(e.target.result);
-      if (Array.isArray(imported) && imported.length > 0 && imported[0].name && imported[0].cats) {
-        if (imported.length > 150) {
-          alert(`O arquivo importado possui ${imported.length} ferramentas, excedendo o limite de 150. Apenas as 150 primeiras serão importadas.`);
-          imported = imported.slice(0, 150);
+      const parsed = JSON.parse(e.target.result);
+      const { valid, errors } = sanitizeTools(parsed);
+      let imported = valid;
+      if (Array.isArray(parsed) && imported.length > 0) {
+        if (errors.length) {
+          const preview = errors.slice(0, 5).join("\n");
+          const more = errors.length > 5 ? `\n... e mais ${errors.length - 5}` : "";
+          alert(`${errors.length} registro(s) inválido(s) serão ignorados:\n${preview}${more}`);
+        }
+        if (imported.length > MAX_TOOLS) {
+          alert(`O arquivo importado possui ${imported.length} ferramentas válidas, excedendo o limite de ${MAX_TOOLS}. Apenas as ${MAX_TOOLS} primeiras serão importadas.`);
+          imported = imported.slice(0, MAX_TOOLS);
         }
         if (confirm(`Deseja substituir as ${tools.length} ferramentas atuais por ${imported.length} ferramentas importadas?`)) {
           tools = imported;
+          const importedNames = new Set(tools.map(t => t.name));
+          favorites = favorites.filter(f => importedNames.has(f));
           saveDataToLocal();
           buildCatCounters();
           populateDropdownFilters();
@@ -2740,19 +2847,24 @@ function importJSONFile(event) {
           closeExportModal();
         }
       } else {
-        alert("Formato de arquivo JSON inválido. Deve ser um array de ferramentas de IA.");
+        alert("Formato de arquivo JSON inválido. Deve ser um array com ao menos uma ferramenta de IA válida.");
       }
     } catch (err) {
       alert("Erro ao ler arquivo JSON. Verifique se o arquivo está correto.");
+    } finally {
+      event.target.value = ""; // allow re-importing the same file
     }
   };
   reader.readAsText(file);
 }
 
 function resetToFactorySettings() {
-  if (confirm("ATENÇÃO: Isso irá apagar permanentemente todas as suas edições, ferramentas adicionadas ou excluídas, restaurando a lista original de 150 ferramentas. Deseja continuar?")) {
-    localStorage.removeItem("ai_tools_db");
-    tools = [...defaultTools];
+  if (confirm(`ATENÇÃO: Isso irá apagar permanentemente todas as suas edições, ferramentas adicionadas ou excluídas, restaurando a lista original de ${defaultTools.length} ferramentas. Deseja continuar?`)) {
+    localStorage.removeItem(STORAGE_KEYS.tools);
+    localStorage.removeItem(STORAGE_KEYS.removedDefaults);
+    tools = defaultTools.map(t => ({ ...t, cats: [...t.cats] }));
+    const toolNames = new Set(tools.map(t => t.name));
+    favorites = favorites.filter(f => toolNames.has(f));
     saveDataToLocal();
     buildCatCounters();
     populateDropdownFilters();
