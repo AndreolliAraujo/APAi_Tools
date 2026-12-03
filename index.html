@@ -2269,21 +2269,32 @@ function getFocusable(container) {
   return [...container.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null);
 }
 
+// Open modals in opening order; the last one is on top.
+const modalStack = [];
+
 function getTopModal() {
-  const open = [...document.querySelectorAll(".modal-backdrop.open")];
-  return open.sort((a, b) => (parseInt(getComputedStyle(b).zIndex) || 0) - (parseInt(getComputedStyle(a).zIndex) || 0))[0] || null;
+  for (let i = modalStack.length - 1; i >= 0; i--) {
+    const el = document.getElementById(modalStack[i]);
+    if (el.classList.contains("open")) return el;
+  }
+  return null;
 }
 
 function showModal(id) {
   const backdrop = document.getElementById(id);
   if (!backdrop.classList.contains("open")) modalReturnFocus[id] = document.activeElement;
   backdrop.classList.add("open");
+  const pos = modalStack.indexOf(id);
+  if (pos > -1) modalStack.splice(pos, 1);
+  modalStack.push(id);
   const first = getFocusable(backdrop.querySelector(".modal-body"))[0] || getFocusable(backdrop)[0];
   if (first) setTimeout(() => first.focus(), 50);
 }
 
 function hideModal(id) {
   document.getElementById(id).classList.remove("open");
+  const pos = modalStack.indexOf(id);
+  if (pos > -1) modalStack.splice(pos, 1);
   const prev = modalReturnFocus[id];
   delete modalReturnFocus[id];
   if (prev && document.contains(prev) && typeof prev.focus === "function") prev.focus();
