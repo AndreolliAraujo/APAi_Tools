@@ -2770,8 +2770,9 @@ function exportHTMLFile() {
   // Rebuild the file from the pristine template, replacing only the defaultTools block
   // and bumping DATA_VERSION so existing users of the exported file receive the new entries.
   const toolsBlock = /\/\* DEFAULT_TOOLS_START \*\/[\s\S]*?\/\* DEFAULT_TOOLS_END \*\//;
-  const versionLine = /const DATA_VERSION = \d+;/;
-  const additionsLine = /const DEFAULT_ADDITIONS = .*;/;
+  // Anchored to line start so the patterns can't match their own source in this function.
+  const versionLine = /^const DATA_VERSION = \d+;/m;
+  const additionsLine = /^const DEFAULT_ADDITIONS = [\s\S]*?;$/m;
   if (!toolsBlock.test(PAGE_TEMPLATE) || !versionLine.test(PAGE_TEMPLATE) || !additionsLine.test(PAGE_TEMPLATE)) {
     alert("Erro interno: não foi possível localizar o bloco de dados no template.");
     return;
