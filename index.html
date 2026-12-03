@@ -1680,11 +1680,22 @@ function sanitizeTools(list) {
   return { valid, errors };
 }
 
+// Remember deleted/renamed default tools so future DATA_VERSION merges don't re-add them.
+function rememberRemovedDefault(name) {
+  if (!defaultTools.some(d => normalizeName(d.name) === normalizeName(name))) return;
+  const removed = readJSON(STORAGE_KEYS.removedDefaults, []);
+  if (removed.map(normalizeName).includes(normalizeName(name))) return;
+  removed.push(name);
+  localStorage.setItem(STORAGE_KEYS.removedDefaults, JSON.stringify(removed));
+}
+
 // Adds defaultTools entries the user has never seen, skipping ones they deliberately removed.
 function mergeNewDefaults(list) {
   const removed = new Set(readJSON(STORAGE_KEYS.removedDefaults, []).map(normalizeName));
   const existing = new Set(list.map(t => normalizeName(t.name)));
-  const additions = defaultTools.filter(t => !existing.has(normalizeName(t.name)) && !removed.has(normalizeName(t.name)));
+  const existingUrls = new Set(list.map(t => normalizeUrl(t.url)));
+  const additions = defaultTools.filter(t =>
+    !existing.has(normalizeName(t.name)) && !removed.has(normalizeName(t.name)) && !existingUrls.has(normalizeUrl(t.url)));
   const room = Math.max(0, MAX_TOOLS - list.length);
   return [...list, ...additions.slice(0, room)];
 }
@@ -1700,16 +1711,22 @@ function loadData() {
     }
     tools = valid;
     const storedVersion = parseInt(localStorage.getItem(STORAGE_KEYS.dataVersion), 10) || 0;
-    if (storedVersion < DATA_VERSION) tools = mergeNewDefaults(tools);
+    if (storedVersion < DATA_VERSION) {
+      tools = mergeNewDefaults(tools);
+      localStorage.setItem(STORAGE_KEYS.tools, JSON.stringify(tools));
+    }
   } else {
     tools = defaultTools.map(t => ({ ...t, cats: [...t.cats] }));
   }
   localStorage.setItem(STORAGE_KEYS.dataVersion, String(DATA_VERSION));
 
   // Load favorites (keep only names that still exist)
-  const toolNames = new Set(tools.map(t => t.name));
+  // Match by normalized name so favorites survive the name trimming done by sanitizeTools.
+  const nameByKey = new Map(tools.map(t => [normalizeName(t.name), t.name]));
   const storedFavs = readJSON(STORAGE_KEYS.favs, []);
-  favorites = Array.isArray(storedFavs) ? storedFavs.filter(n => toolNames.has(n)) : [];
+  favorites = Array.isArray(storedFavs)
+    ? [...new Set(storedFavs.filter(n => typeof n === "string").map(n => nameByKey.get(normalizeName(n))).filter(Boolean))]
+    : [];
 
   // Load view mode
   const localView = localStorage.getItem("ai_tools_view");
@@ -2643,6 +2660,7 @@ function saveToolForm(event) {
     const oldName = tools[editIdx].name;
     if (oldName !== toolData.name) {
       favorites = favorites.map(f => (f === oldName ? toolData.name : f));
+      if (normalizeName(oldName) !== normalizeName(toolData.name)) rememberRemovedDefault(oldName);
     }
     tools[editIdx] = toolData;
     showToast(`Atualizada: ${toolData.name}`);
@@ -2689,14 +2707,7 @@ function deleteTool(globalIndex, event) {
   const favIdx = favorites.indexOf(t.name);
   if (favIdx > -1) favorites.splice(favIdx, 1);
   
-  // Remember deleted default tools so future DATA_VERSION merges don't re-add them
-  if (defaultTools.some(d => normalizeName(d.name) === normalizeName(t.name))) {
-    const removed = readJSON(STORAGE_KEYS.removedDefaults, []);
-    if (!removed.map(normalizeName).includes(normalizeName(t.name))) {
-      removed.push(t.name);
-      localStorage.setItem(STORAGE_KEYS.removedDefaults, JSON.stringify(removed));
-    }
-  }
+  rememberRemovedDefault(t.name);
 
   // Remove from tools database
   tools.splice(globalIndex, 1);
