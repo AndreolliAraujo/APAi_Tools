@@ -2755,10 +2755,15 @@ function exportJSONFile() {
   showToast("Backup JSON baixado");
 }
 
-// Serializes tools as a JS array literal, one tool per line, safe to embed inside <script>.
+// JSON for embedding in the exported <script>: escaping "<" and "/" keeps data from closing the
+// script tag or forming the DEFAULT_TOOLS_* markers (both are valid JS string escapes).
+function toScriptJSON(value) {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\//g, "\\/");
+}
+
+// Serializes tools as a JS array literal, one tool per line.
 function serializeToolsForScript(list) {
-  const lines = list.map(t => "  " + JSON.stringify(t).replace(/</g, "\\u003c"));
-  return "[\n" + lines.join(",\n") + "\n]";
+  return "[\n" + list.map(t => "  " + toScriptJSON(t)).join(",\n") + "\n]";
 }
 
 function exportHTMLFile() {
