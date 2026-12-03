@@ -2799,6 +2799,11 @@ function saveToolForm(event) {
   buildCatCounters();
   populateDropdownFilters();
   filterTable();
+  // The list was re-rendered, so return focus to the new Edit button instead of the removed one.
+  if (editIdx !== -1) {
+    const editBtn = document.querySelector(`button[onclick="editTool(${editIdx}, event)"]`);
+    if (editBtn) modalReturnFocus.toolModal = editBtn;
+  }
   closeToolModal();
 }
 
