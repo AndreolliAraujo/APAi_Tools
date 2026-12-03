@@ -1434,8 +1434,11 @@
 const PAGE_TEMPLATE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
 
 // ===== DATABASE: ferramentas ÚNICAS, verificadas =====
-// Increment DATA_VERSION whenever defaultTools changes so returning users receive new entries.
+// When adding tools to defaultTools: increment DATA_VERSION and list the new names under that version.
+// Only names listed for versions newer than the user's stored version are merged, so tools a user
+// deleted before removals were tracked are not re-added. "Exportar HTML" updates both automatically.
 const DATA_VERSION = 2;
+const DEFAULT_ADDITIONS = {"2":["Odysseus","9router","Abacus"]};
 /* DEFAULT_TOOLS_START */
 const defaultTools = [
   // ─── TEXTO / LLM ───
@@ -1669,6 +1672,7 @@ function readJSON(key, fallback) {
 function normalizeUrl(value) {
   const url = String(value ?? "").trim();
   if (isSafeUrl(url)) return new URL(url).href;
+  if (url.startsWith("//") && isSafeUrl(`https:${url}`)) return new URL(`https:${url}`).href;
   if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url)) return `https://${url}`;
   return url;
 }
@@ -1715,11 +1719,17 @@ function rememberRemovedDefault(name) {
   localStorage.setItem(STORAGE_KEYS.removedDefaults, JSON.stringify(removed));
 }
 
-// Adds defaultTools entries the user has never seen, skipping ones they deliberately removed.
-function mergeNewDefaults(list) {
+// Adds defaultTools introduced after fromVersion, skipping ones the user already has or deliberately removed.
+function mergeNewDefaults(list, fromVersion) {
+  const introduced = new Set(Object.entries(DEFAULT_ADDITIONS)
+    .filter(([version]) => Number(version) > fromVersion)
+    .flatMap(([, names]) => names.map(normalizeName)));
   const removed = new Set(readJSON(STORAGE_KEYS.removedDefaults, []).map(normalizeName));
   const existing = new Set(list.map(t => normalizeName(t.name)));
-  const additions = defaultTools.filter(t => !existing.has(normalizeName(t.name)) && !removed.has(normalizeName(t.name)));
+  const additions = defaultTools.filter(t => {
+    const key = normalizeName(t.name);
+    return introduced.has(key) && !existing.has(key) && !removed.has(key);
+  });
   const room = Math.max(0, MAX_TOOLS - list.length);
   return [...list, ...additions.slice(0, room)];
 }
@@ -1736,7 +1746,7 @@ function loadData() {
     tools = valid;
     const storedVersion = parseInt(localStorage.getItem(STORAGE_KEYS.dataVersion), 10) || 0;
     if (storedVersion < DATA_VERSION) {
-      tools = mergeNewDefaults(tools);
+      tools = mergeNewDefaults(tools, storedVersion);
       localStorage.setItem(STORAGE_KEYS.tools, JSON.stringify(tools));
     }
   } else {
@@ -2844,10 +2854,15 @@ function exportJSONFile() {
   showToast("Backup JSON baixado");
 }
 
-// Serializes tools as a JS array literal, one tool per line, safe to embed inside <script>.
+// JSON for embedding in the exported <script>: escaping "<" and "/" keeps data from closing the
+// script tag or forming the DEFAULT_TOOLS_* markers (both are valid JS string escapes).
+function toScriptJSON(value) {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\//g, "\\/");
+}
+
+// Serializes tools as a JS array literal, one tool per line.
 function serializeToolsForScript(list) {
-  const lines = list.map(t => "  " + JSON.stringify(t).replace(/</g, "\\u003c"));
-  return "[\n" + lines.join(",\n") + "\n]";
+  return "[\n" + list.map(t => "  " + toScriptJSON(t)).join(",\n") + "\n]";
 }
 
 function exportHTMLFile() {
@@ -2855,13 +2870,22 @@ function exportHTMLFile() {
   // and bumping DATA_VERSION so existing users of the exported file receive the new entries.
   const toolsBlock = /\/\* DEFAULT_TOOLS_START \*\/[\s\S]*?\/\* DEFAULT_TOOLS_END \*\//;
   const versionLine = /const DATA_VERSION = \d+;/;
-  if (!toolsBlock.test(PAGE_TEMPLATE) || !versionLine.test(PAGE_TEMPLATE)) {
+  const additionsLine = /const DEFAULT_ADDITIONS = .*;/;
+  if (!toolsBlock.test(PAGE_TEMPLATE) || !versionLine.test(PAGE_TEMPLATE) || !additionsLine.test(PAGE_TEMPLATE)) {
     alert("Erro interno: não foi possível localizar o bloco de dados no template.");
     return;
   }
 
+  // Register tools that aren't in the current defaults as additions of the new version.
+  const nextVersion = DATA_VERSION + 1;
+  const defaultNames = new Set(defaultTools.map(t => normalizeName(t.name)));
+  const newNames = tools.filter(t => !defaultNames.has(normalizeName(t.name))).map(t => t.name);
+  const additions = { ...DEFAULT_ADDITIONS };
+  if (newNames.length) additions[nextVersion] = newNames;
+
   const fullHTML = PAGE_TEMPLATE
-    .replace(versionLine, () => `const DATA_VERSION = ${DATA_VERSION + 1};`)
+    .replace(versionLine, () => `const DATA_VERSION = ${nextVersion};`)
+    .replace(additionsLine, () => `const DEFAULT_ADDITIONS = ${toScriptJSON(additions)};`)
     .replace(toolsBlock, () => `/* DEFAULT_TOOLS_START */\nconst defaultTools = ${serializeToolsForScript(tools)};\n/* DEFAULT_TOOLS_END */`);
 
   // Trigger browser download using blob URL (100% offline compatible)

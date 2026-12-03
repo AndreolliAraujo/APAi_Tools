@@ -26,7 +26,7 @@ Ative pelo botão **Modo Editor** para adicionar, editar e excluir ferramentas. 
 ## Dados
 
 - A lista padrão fica em `defaultTools`, entre os marcadores `/* DEFAULT_TOOLS_START */` e `/* DEFAULT_TOOLS_END */` no `index.html`.
-- Ao alterar `defaultTools` manualmente, incremente `DATA_VERSION`: quem já usa o app recebe as ferramentas novas sem perder as próprias edições (ferramentas padrão excluídas pelo usuário não voltam). O export HTML faz isso automaticamente.
+- Ao adicionar ferramentas ao `defaultTools` manualmente, incremente `DATA_VERSION` e liste os nomes novos em `DEFAULT_ADDITIONS` sob essa versão: quem já usa o app recebe só essas ferramentas, sem perder as próprias edições (ferramentas excluídas pelo usuário não voltam). O export HTML faz isso automaticamente.
 - Limite: `MAX_TOOLS` (150) ferramentas.
 
 Chaves do localStorage: `ai_tools_db`, `ai_tools_favs`, `ai_tools_data_version`, `ai_tools_removed_defaults`, `ai_tools_db_backup`, `ai_tools_view`, `ai_tools_theme`, `gemini_api_key`, `gemini_model`.
