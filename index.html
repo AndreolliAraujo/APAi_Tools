@@ -1136,7 +1136,7 @@
 
     <div class="filters-group">
       <!-- Category dropdown filter -->
-      <select id="catFilter" onchange="filterTable()">
+      <select id="catFilter" onchange="setCatFilter(this.value)">
         <option value="">Todas categorias</option>
       </select>
       
@@ -1990,7 +1990,7 @@ function renderCard(t, globalIndex) {
 // ===== SEARCH, FILTER & SORT ENGINE =====
 function getFilteredData() {
   const searchVal = document.getElementById("search").value.toLowerCase().trim();
-  const catVal = document.getElementById("catFilter").value || activeCatFilter;
+  const catVal = activeCatFilter;
   const costVal = document.getElementById("costFilter").value;
   const rankVal = document.getElementById("rankFilter").value;
 
@@ -2992,7 +2992,7 @@ function resetToFactorySettings() {
 // ===== URL SYNCHRONIZATION (Deep Linking) =====
 function updateURLHash() {
   const searchVal = encodeURIComponent(document.getElementById("search").value.trim());
-  const catVal = encodeURIComponent(document.getElementById("catFilter").value || activeCatFilter);
+  const catVal = encodeURIComponent(activeCatFilter);
   const costVal = encodeURIComponent(document.getElementById("costFilter").value);
   const rankVal = encodeURIComponent(document.getElementById("rankFilter").value);
   
