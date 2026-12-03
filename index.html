@@ -1711,9 +1711,12 @@ function loadData() {
   localStorage.setItem(STORAGE_KEYS.dataVersion, String(DATA_VERSION));
 
   // Load favorites (keep only names that still exist)
-  const toolNames = new Set(tools.map(t => t.name));
+  // Match by normalized name so favorites survive the name trimming done by sanitizeTools.
+  const nameByKey = new Map(tools.map(t => [normalizeName(t.name), t.name]));
   const storedFavs = readJSON(STORAGE_KEYS.favs, []);
-  favorites = Array.isArray(storedFavs) ? storedFavs.filter(n => toolNames.has(n)) : [];
+  favorites = Array.isArray(storedFavs)
+    ? [...new Set(storedFavs.filter(n => typeof n === "string").map(n => nameByKey.get(normalizeName(n))).filter(Boolean))]
+    : [];
 
   // Load view mode
   const localView = localStorage.getItem("ai_tools_view");
