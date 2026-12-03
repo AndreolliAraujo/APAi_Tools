@@ -1,4 +1,4 @@
-# AI Tools Directory 2026
+# APAi_Tools
 
 Diretório curado de ferramentas de IA em um único arquivo HTML (HTML + CSS + JavaScript puro, sem build e sem dependências). Os dados ficam no navegador (localStorage).
 
